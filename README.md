@@ -22,3 +22,11 @@ To edit this repository in MakeCode.
 
 * for PXT/microbit
 <script src="https://makecode.com/gh-pages-embed.js"></script><script>makeCodeRender("{{ site.makecode.home_url }}", "{{ site.github.owner_name }}/{{ site.github.repository_name }}");</script>
+
+## Open and Close Doors (A)
+
+There are Open Door and Close Door functions in the code file. The variable door_status stores the door status using 1 (open) and 0 (closed). The Open Door function turns motor A and motor B forward; the Close Door function turns motor A and motor B backwards.
+
+## An LED display (B)
+
+When you press button B, it will put up a simple light display.
