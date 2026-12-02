@@ -4,7 +4,7 @@ radio.on_received_number(on_received_number)
 
 def on_button_pressed_a():
     global Welcome_Animation
-    Welcome_Animation += 1  # Pause welcome text during door action
+    Welcome_Animation += 1
     if door_status == 0:
         Door_Open()
         basic.show_leds("""
@@ -21,7 +21,7 @@ def on_button_pressed_a():
     else:
         datalogger.log(datalogger.create_cv("error", 1))
         radio.send_number(1)
-    Welcome_Animation += -1 # Resume welcome text
+    Welcome_Animation += -1
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
@@ -100,7 +100,7 @@ def Door_Close():
     kitronik_motor_driver.motor_on(kitronik_motor_driver.Motors.MOTOR2,
         kitronik_motor_driver.MotorDirection.REVERSE,
         83)
-    basic.pause(5000)  # Added so the motors actually run to close the door
+    basic.pause(5000)
     kitronik_motor_driver.motor_off(kitronik_motor_driver.Motors.MOTOR1)
     kitronik_motor_driver.motor_off(kitronik_motor_driver.Motors.MOTOR2)
     door_status = 0
@@ -109,6 +109,7 @@ def Door_Close():
 radio.set_group(1)
 door_status = 0
 Welcome_Animation = 0
+distance = 0
 basic.show_leds("""
     # # # # #
     # # # # #
@@ -118,9 +119,33 @@ basic.show_leds("""
     """)
 basic.pause(1000)
 
-# Runs continuously in its own background fiber
+# Loop 1: Welcome message when idle
 def on_forever():
-    if Welcome_Animation == 0:
+    if Welcome_Animation == 0 and door_status == 0:
         basic.show_string("Welcome")
         basic.pause(500)
 basic.forever(on_forever)
+
+# Loop 2: Ultrasonic sensor automatic trigger
+def on_forever2():
+    global distance, Welcome_Animation
+    distance = sonar.ping(DigitalPin.P1, DigitalPin.P2, PingUnit.CENTIMETERS)
+    
+    # Trigger if someone is within 20cm (ignore 0 which means out-of-range)
+    if distance > 0 and distance <= 20 and door_status == 0:
+        Welcome_Animation += 1
+        Door_Open()
+        # Show full LED square while waiting for person to walk through
+        basic.show_leds("""
+            # # # # #
+            # # # # #
+            # # # # #
+            # # # # #
+            # # # # #
+            """)
+        basic.pause(3000)
+        basic.clear_screen()
+        Door_Close()
+        Welcome_Animation += -1
+    basic.pause(200)
+basic.forever(on_forever2)

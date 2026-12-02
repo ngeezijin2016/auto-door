@@ -10,10 +10,8 @@ function Door_Open () {
     kitronik_motor_driver.motorOff(kitronik_motor_driver.Motors.Motor1)
     kitronik_motor_driver.motorOff(kitronik_motor_driver.Motors.Motor2)
 }
-// Resume welcome text
 input.onButtonPressed(Button.A, function () {
     Welcome_Animation += 1
-    // Pause welcome text during door action
     if (door_status == 0) {
         Door_Open()
         basic.showLeds(`
@@ -37,7 +35,6 @@ function Door_Close () {
     kitronik_motor_driver.motorOn(kitronik_motor_driver.Motors.Motor1, kitronik_motor_driver.MotorDirection.Reverse, 83)
     kitronik_motor_driver.motorOn(kitronik_motor_driver.Motors.Motor2, kitronik_motor_driver.MotorDirection.Reverse, 83)
     basic.pause(5000)
-    // Added so the motors actually run to close the door
     kitronik_motor_driver.motorOff(kitronik_motor_driver.Motors.Motor1)
     kitronik_motor_driver.motorOff(kitronik_motor_driver.Motors.Motor2)
     door_status = 0
@@ -92,6 +89,7 @@ input.onButtonPressed(Button.AB, function () {
 input.onButtonPressed(Button.B, function () {
     Light_Show()
 })
+let distance = 0
 let Welcome_Animation = 0
 let door_status = 0
 // Startup
@@ -104,10 +102,36 @@ basic.showLeds(`
     # # # # #
     `)
 basic.pause(1000)
-// Runs continuously in its own background fiber
+// Loop 1: Welcome message when idle
 basic.forever(function () {
-    if (Welcome_Animation == 0) {
+    if (Welcome_Animation == 0 && door_status == 0) {
         basic.showString("Welcome")
         basic.pause(500)
     }
+})
+// Loop 2: Ultrasonic sensor automatic trigger
+basic.forever(function () {
+    distance = sonar.ping(
+    DigitalPin.P1,
+    DigitalPin.P2,
+    PingUnit.Centimeters
+    )
+    // Trigger if someone is within 20cm (ignore 0 which means out-of-range)
+    if (distance > 0 && distance <= 20 && door_status == 0) {
+        Welcome_Animation += 1
+        Door_Open()
+        // Show full LED square while waiting for person to walk through
+        basic.showLeds(`
+            # # # # #
+            # # # # #
+            # # # # #
+            # # # # #
+            # # # # #
+            `)
+        basic.pause(3000)
+        basic.clearScreen()
+        Door_Close()
+        Welcome_Animation += -1
+    }
+    basic.pause(200)
 })
